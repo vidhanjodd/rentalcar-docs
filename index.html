@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rental Car Booking — Full Project Deep Dive</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e29;
+    --bg4: #232838;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #7a8199;
+    --accent: #6c8fff;
+    --accent2: #4ade80;
+    --accent3: #fb923c;
+    --accent4: #a78bfa;
+    --accent5: #f472b6;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --teal: #2dd4bf;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Playfair Display', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, #0d0f14 0%, #151a2e 50%, #0d1520 100%);
+    border-bottom: 1px solid var(--border2);
+    padding: 60px 48px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 70% 40%, rgba(108,143,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(108,143,255,0.12);
+    border: 1px solid rgba(108,143,255,0.3);
+    border-radius: 20px; padding: 4px 14px;
+    font-size: 12px; color: var(--accent); font-family: var(--mono);
+    margin-bottom: 20px; letter-spacing: 0.05em;
+  }
+  .hero h1 {
+    font-family: var(--display); font-size: 48px;
+    line-height: 1.1; margin-bottom: 12px;
+    background: linear-gradient(135deg, #e8eaf0 30%, #6c8fff 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-sub { color: var(--muted); font-size: 17px; max-width: 640px; line-height: 1.6; }
+
+  .tech-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 5px 12px;
+    font-size: 12px; font-family: var(--mono); color: var(--muted);
+  }
+  .pill span { width: 7px; height: 7px; border-radius: 50%; }
+
+  /* ── NAV ── */
+  nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 48px;
+    display: flex; gap: 0; overflow-x: auto;
+    position: sticky; top: 0; z-index: 100;
+  }
+  nav button {
+    background: none; border: none; cursor: pointer;
+    padding: 16px 20px;
+    color: var(--muted); font-family: var(--sans); font-size: 13px;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap; transition: all 0.2s;
+  }
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 48px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── SECTION HEADER ── */
+  .sec-header { margin-bottom: 36px; }
+  .sec-header h2 {
+    font-family: var(--display); font-size: 32px; margin-bottom: 8px;
+    color: var(--text);
+  }
+  .sec-header p { color: var(--muted); font-size: 15px; max-width: 700px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; }
+
+  .card h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .card h4 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .card p { color: var(--muted); font-size: 14px; line-height: 1.65; }
+
+  /* ── CODE ── */
+  code {
+    font-family: var(--mono); font-size: 12px;
+    background: rgba(108,143,255,0.1);
+    border: 1px solid rgba(108,143,255,0.2);
+    border-radius: 4px; padding: 1px 6px;
+    color: #a5b4fc;
+  }
+  pre {
+    background: #0a0c12; border: 1px solid var(--border2);
+    border-radius: 10px; padding: 20px;
+    overflow-x: auto; font-family: var(--mono); font-size: 13px;
+    line-height: 1.7; margin: 16px 0;
+  }
+  pre .k  { color: #a78bfa; }
+  pre .s  { color: #4ade80; }
+  pre .c  { color: #4b5563; }
+  pre .n  { color: #6c8fff; }
+  pre .t  { color: #f472b6; }
+  pre .v  { color: #fb923c; }
+  pre .d  { color: #e8eaf0; }
+  pre .r  { color: #f87171; }
+  pre .y  { color: #fbbf24; }
+
+  /* ── FLOW ── */
+  .flow { display: flex; flex-direction: column; gap: 0; margin: 24px 0; }
+  .flow-step {
+    display: flex; gap: 16px; align-items: flex-start;
+    position: relative;
+  }
+  .flow-step:not(:last-child)::before {
+    content: ''; position: absolute;
+    left: 19px; top: 44px; width: 2px;
+    height: calc(100% - 20px);
+    background: linear-gradient(to bottom, var(--border2), transparent);
+  }
+  .flow-num {
+    min-width: 40px; height: 40px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    flex-shrink: 0; margin-top: 4px;
+  }
+  .flow-body { padding: 4px 0 24px; }
+  .flow-body h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+  .flow-body p { font-size: 13px; color: var(--muted); }
+  .flow-body code { font-size: 11px; }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-flex; align-items: center;
+    border-radius: 4px; padding: 2px 8px;
+    font-size: 11px; font-family: var(--mono); font-weight: 600;
+  }
+  .badge-blue  { background: rgba(108,143,255,0.15); color: #818cf8; border: 1px solid rgba(108,143,255,0.3); }
+  .badge-green { background: rgba(74,222,128,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+  .badge-amber { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+  .badge-red   { background: rgba(248,113,113,0.12); color: #f87171; border: 1px solid rgba(248,113,113,0.3); }
+  .badge-purple { background: rgba(167,139,250,0.12); color: #a78bfa; border: 1px solid rgba(167,139,250,0.3); }
+  .badge-teal  { background: rgba(45,212,191,0.12); color: #2dd4bf; border: 1px solid rgba(45,212,191,0.3); }
+
+  /* ── TABLE ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 14px; background: var(--bg3); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); border-bottom: 1px solid var(--border); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td:first-child { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* ── HIGHLIGHT BOX ── */
+  .highlight {
+    border-left: 3px solid;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px; margin: 16px 0;
+    font-size: 13px; line-height: 1.6;
+  }
+  .hl-blue  { background: rgba(108,143,255,0.07); border-color: var(--accent); color: #c7d2fe; }
+  .hl-green { background: rgba(74,222,128,0.07); border-color: var(--accent2); color: #bbf7d0; }
+  .hl-amber { background: rgba(251,191,36,0.07); border-color: var(--yellow); color: #fef3c7; }
+  .hl-red   { background: rgba(248,113,113,0.07); border-color: var(--red); color: #fecaca; }
+
+  /* ── ARCH DIAGRAM ── */
+  .arch {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; margin: 24px 0;
+  }
+  .arch-header {
+    background: var(--bg3); padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; font-family: var(--mono); color: var(--muted);
+  }
+  svg { max-width: 100%; }
+
+  /* ── Q&A ── */
+  .qa-item {
+    border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; margin-bottom: 12px;
+  }
+  .qa-q {
+    padding: 16px 20px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg2); font-size: 14px; font-weight: 500;
+    user-select: none; transition: background 0.15s;
+  }
+  .qa-q:hover { background: var(--bg3); }
+  .qa-q .arrow { color: var(--muted); font-size: 18px; transition: transform 0.25s; }
+  .qa-q.open .arrow { transform: rotate(90deg); }
+  .qa-a {
+    display: none; padding: 16px 20px;
+    background: var(--bg3); border-top: 1px solid var(--border);
+    font-size: 13px; color: #b0b7d0; line-height: 1.7;
+  }
+  .qa-a.open { display: block; }
+
+  /* ── THREAD DIAGRAM ── */
+  .thread-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .thread-lane {
+    width: 120px; flex-shrink: 0;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    padding-top: 6px; text-align: right;
+  }
+  .thread-events { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .thread-event {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px;
+    font-size: 12px; color: var(--text);
+    width: fit-content;
+  }
+  .thread-line {
+    width: 1px; background: var(--border2);
+    margin: 0 59px; height: 16px;
+  }
+
+  /* ── FILE TREE ── */
+  .file-tree {
+    background: #0a0c12; border: 1px solid var(--border2);
+    border-radius: 10px; padding: 20px 24px;
+    font-family: var(--mono); font-size: 12px; line-height: 2;
+  }
+  .file-tree .dir { color: var(--accent); }
+  .file-tree .file { color: var(--muted); }
+  .file-tree .file.highlight-file { color: var(--accent3); }
+  .file-tree .comment { color: #3d4463; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── STATE MACHINE ── */
+  .state-machine { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 20px 0; }
+  .state {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 18px;
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    text-align: center; min-width: 100px;
+  }
+  .state.terminal { border-style: dashed; color: var(--muted); }
+  .state-arrow {
+    padding: 0 8px; color: var(--muted); font-size: 18px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .state-arrow small { font-size: 10px; color: #4b5563; text-align: center; }
+
+  .sep { border-top: 1px solid var(--border); margin: 32px 0; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">🚗 Senior Dev Deep Dive — Demo Ready</div>
+  <h1>Rental Car Booking System</h1>
+  <p class="hero-sub">A production-grade Spring Boot 3.2 backend with JWT auth, Redis caching, Kafka event streaming, pessimistic locking, and AOP-driven audit trails.</p>
+  <div class="tech-pills">
+    <div class="pill"><span style="background:#6c8fff"></span>Spring Boot 3.2 / Java 21</div>
+    <div class="pill"><span style="background:#4ade80"></span>PostgreSQL + Flyway</div>
+    <div class="pill"><span style="background:#fb923c"></span>Redis (Lettuce pool)</div>
+    <div class="pill"><span style="background:#f472b6"></span>Apache Kafka</div>
+    <div class="pill"><span style="background:#2dd4bf"></span>JWT + Refresh Tokens</div>
+    <div class="pill"><span style="background:#a78bfa"></span>Spring AOP</div>
+    <div class="pill"><span style="background:#fbbf24"></span>Pessimistic Locking</div>
+    <div class="pill"><span style="background:#60a5fa"></span>Swagger / OpenAPI</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <button class="active" onclick="show('overview', this)">Overview</button>
+  <button onclick="show('files', this)">File Map</button>
+  <button onclick="show('request', this)">Request Flow</button>
+  <button onclick="show('booking', this)">Booking Deep Dive</button>
+  <button onclick="show('redis', this)">Redis Role</button>
+  <button onclick="show('kafka', this)">Kafka Role</button>
+  <button onclick="show('threads', this)">Threads & Concurrency</button>
+  <button onclick="show('security', this)">Security</button>
+  <button onclick="show('db', this)">Database</button>
+  <button onclick="show('qa', this)">Counter Q&amp;A</button>
+</nav>
+
+<!-- ===== OVERVIEW ===== -->
+<div id="overview" class="section active">
+<div class="container">
+  <div class="sec-header">
+    <h2>What Are We Building & Why?</h2>
+    <p>A backend service that solves the hard problem of rental booking: multiple users trying to book the same car at the same time, with full audit trail, event history, and fast search.</p>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <h3><span class="badge badge-red">Problem</span></h3>
+      <p>Simultaneous booking requests for the same car can lead to double bookings — a classic race condition. Without proper locking, two threads can both read "car is available", both proceed, and both confirm — one booking becomes invalid.</p>
+    </div>
+    <div class="card">
+      <h3><span class="badge badge-green">Solution</span></h3>
+      <p>Pessimistic database locking (<code>SELECT FOR UPDATE</code>) serializes access to any single car row. Only one transaction holds the lock at a time — the second waits, then sees the updated state and throws <code>CarNotAvailableException</code>.</p>
+    </div>
+    <div class="card">
+      <h3><span class="badge badge-blue">Caching</span></h3>
+      <p>Car search results (availability, filters) are read-heavy but write-rarely. Redis caches search pages for 10 min, car detail pages for 30 min, and city lists for 1 hour — drastically reducing DB load.</p>
+    </div>
+    <div class="card">
+      <h3><span class="badge badge-purple">Async Audit</span></h3>
+      <p>Audit logs must not slow down bookings. Kafka decouples the event (booking created) from the audit write. The consumer writes the audit log asynchronously in a separate thread pool.</p>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+  <h3 style="font-family:var(--display);font-size:22px;margin-bottom:20px;">System Architecture</h3>
+
+  <div class="arch">
+    <div class="arch-header">architecture / high-level component diagram</div>
+    <svg viewBox="0 0 900 480" xmlns="http://www.w3.org/2000/svg" style="padding:24px;width:100%">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#6c8fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="arr-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#fb923c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#4ade80" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Client -->
+      <rect x="20" y="190" width="120" height="50" rx="8" fill="#1a1e29" stroke="#232838" stroke-width="1"/>
+      <text x="80" y="218" text-anchor="middle" font-family="DM Sans" font-size="13" fill="#e8eaf0" font-weight="500">HTTP Client</text>
+      <text x="80" y="233" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#6c8fff">REST / JSON</text>
+
+      <!-- Security Filter -->
+      <rect x="190" y="180" width="130" height="70" rx="8" fill="#1a1e29" stroke="#a78bfa" stroke-width="1"/>
+      <text x="255" y="210" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">JWT Filter</text>
+      <text x="255" y="226" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#a78bfa">validate token</text>
+      <text x="255" y="241" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#a78bfa">set context</text>
+
+      <!-- Controllers -->
+      <rect x="380" y="80" width="130" height="44" rx="8" fill="#1a1e29" stroke="#6c8fff" stroke-width="1"/>
+      <text x="445" y="105" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">AuthController</text>
+      <text x="445" y="119" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#6c8fff">/api/auth/**</text>
+
+      <rect x="380" y="172" width="130" height="44" rx="8" fill="#1a1e29" stroke="#6c8fff" stroke-width="1"/>
+      <text x="445" y="196" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">CarController</text>
+      <text x="445" y="211" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#6c8fff">/api/cars/**</text>
+
+      <rect x="380" y="262" width="130" height="44" rx="8" fill="#1a1e29" stroke="#6c8fff" stroke-width="1"/>
+      <text x="445" y="286" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">BookingController</text>
+      <text x="445" y="301" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#6c8fff">/api/bookings/**</text>
+
+      <!-- Services -->
+      <rect x="575" y="80" width="120" height="44" rx="8" fill="#1a1e29" stroke="#4ade80" stroke-width="1"/>
+      <text x="635" y="105" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">AuthService</text>
+      <text x="635" y="119" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4ade80">JWT + tokens</text>
+
+      <rect x="575" y="172" width="120" height="44" rx="8" fill="#1a1e29" stroke="#4ade80" stroke-width="1"/>
+      <text x="635" y="196" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">CarService</text>
+      <text x="635" y="211" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4ade80">CRUD + cache</text>
+
+      <rect x="575" y="262" width="120" height="44" rx="8" fill="#1a1e29" stroke="#4ade80" stroke-width="1"/>
+      <text x="635" y="286" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">BookingService</text>
+      <text x="635" y="301" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4ade80">lock + tx + events</text>
+
+      <!-- AOP -->
+      <rect x="575" y="352" width="120" height="44" rx="8" fill="#1a1e29" stroke="#a78bfa" stroke-width="1" stroke-dasharray="5,3"/>
+      <text x="635" y="376" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">AuditAspect</text>
+      <text x="635" y="391" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#a78bfa">AOP @Around</text>
+
+      <!-- Infra -->
+      <rect x="765" y="80" width="110" height="44" rx="8" fill="#1a1e29" stroke="#fb923c" stroke-width="1"/>
+      <text x="820" y="105" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">Redis</text>
+      <text x="820" y="119" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fb923c">cache / TTL</text>
+
+      <rect x="765" y="172" width="110" height="44" rx="8" fill="#1a1e29" stroke="#4ade80" stroke-width="1"/>
+      <text x="820" y="196" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">PostgreSQL</text>
+      <text x="820" y="211" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4ade80">Hikari pool</text>
+
+      <rect x="765" y="262" width="110" height="44" rx="8" fill="#1a1e29" stroke="#f472b6" stroke-width="1"/>
+      <text x="820" y="286" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#e8eaf0" font-weight="500">Kafka</text>
+      <text x="820" y="301" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f472b6">booking-events</text>
+
+      <!-- Arrows -->
+      <line x1="140" y1="215" x2="188" y2="215" stroke="#4b5563" stroke-width="1" marker-end="url(#arr)"/>
+      <line x1="320" y1="205" x2="378" y2="120" stroke="#4b5563" stroke-width="1" marker-end="url(#arr)"/>
+      <line x1="320" y1="215" x2="378" y2="194" stroke="#4b5563" stroke-width="1" marker-end="url(#arr)"/>
+      <line x1="320" y1="225" x2="378" y2="284" stroke="#4b5563" stroke-width="1" marker-end="url(#arr)"/>
+      <line x1="510" y1="102" x2="573" y2="102" stroke="#6c8fff" stroke-width="1" marker-end="url(#arr-b)"/>
+      <line x1="510" y1="194" x2="573" y2="194" stroke="#6c8fff" stroke-width="1" marker-end="url(#arr-b)"/>
+      <line x1="510" y1="284" x2="573" y2="284" stroke="#6c8fff" stroke-width="1" marker-end="url(#arr-b)"/>
+      <line x1="695" y1="194" x2="763" y2="194" stroke="#4ade80" stroke-width="1" marker-end="url(#arr-g)"/>
+      <line x1="695" y1="284" x2="763" y2="284" stroke="#4ade80" stroke-width="1" marker-end="url(#arr-g)"/>
+      <!-- CarService → Redis -->
+      <line x1="695" y1="185" x2="763" y2="118" stroke="#fb923c" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr-o)"/>
+      <!-- BookingService → Kafka -->
+      <line x1="695" y1="295" x2="763" y2="282" stroke="#f472b6" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+      <!-- AuditAspect wraps -->
+      <path d="M635 306 L635 330 L575 330 L575 374 L573 374" fill="none" stroke="#a78bfa" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+
+      <!-- Labels -->
+      <text x="455" y="46" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d4463">CONTROLLERS</text>
+      <text x="635" y="46" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d4463">SERVICES</text>
+      <text x="820" y="46" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d4463">INFRA</text>
+    </svg>
+  </div>
+
+  <div class="sep"></div>
+  <h3 style="font-family:var(--display);font-size:22px;margin-bottom:20px;">Booking State Machine</h3>
+  <p style="color:var(--muted);font-size:14px;margin-bottom:16px;">The <code>BookingStatus</code> enum encodes valid state transitions — preventing illegal operations at the application layer.</p>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:24px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:24px;">
+    <div class="state" style="border-color:#fbbf24;color:#fbbf24;">PENDING</div>
+    <div class="state-arrow">→<br><small>confirm<br>/admin</small></div>
+    <div class="state" style="border-color:#4ade80;color:#4ade80;">CONFIRMED</div>
+    <div class="state-arrow">→<br><small>admin only</small></div>
+    <div class="state terminal">COMPLETED</div>
+    <div style="color:var(--muted);font-size:20px;padding:0 12px">|</div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+      <div style="font-size:11px;color:var(--muted)">PENDING or CONFIRMED</div>
+      <div class="state-arrow">↓ cancel</div>
+      <div class="state terminal">CANCELLED</div>
+    </div>
+  </div>
+  <div class="highlight hl-amber">
+    <strong>Why encode this in the enum itself?</strong> Each status knows its own allowed transitions via <code>allowedTransitions()</code>. The service calls <code>current.canTransitionTo(target)</code> — one-line guard. Adding a new state (e.g., SUSPENDED) means adding it to the enum only, not hunting for if-chains across the codebase.
+  </div>
+</div>
+</div>
+
+<!-- ===== FILES ===== -->
+<div id="files" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>File Map & Responsibilities</h2>
+    <p>Every file, its package, and exactly what it owns. No guessing during the demo.</p>
+  </div>
+
+  <div class="file-tree" style="margin-bottom:28px">
+    <div><span class="dir">src/main/java/com/rentalcar/</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">audit/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">AuditAspect.java</span> <span class="comment">← AOP @Around — intercepts service calls, logs before+after</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">AuditLogService.java</span> <span class="comment">← @Async DB writer, REQUIRES_NEW tx, called from consumer</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">config/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">JpaAuditingConfig.java</span> <span class="comment">← AuditorAware — auto-fills created_by/updated_by</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">KafkaConfig.java</span> <span class="comment">← topic definitions (3 partitions each)</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">KafkaConsumerConfig.java</span> <span class="comment">← concurrency=3, MANUAL_IMMEDIATE ack</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">RedisConfig.java</span> <span class="comment">← CacheManager, TTLs, JSON serializer</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">SecurityConfig.java</span> <span class="comment">← filter chain, RBAC rules, CORS</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">OpenApiConfig.java</span> <span class="comment">← Swagger docs, bearerAuth scheme</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">controller/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">AuthController.java</span> <span class="comment">← /api/auth — register, login, refresh, logout, me</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">CarController.java</span> <span class="comment">← /api/cars — search, getById, cities; admin CRUD</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">BookingController.java</span> <span class="comment">← /api/bookings — create, confirm, cancel, complete</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">dto/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">request/</span> <span class="comment">BookingRequest, CarRequest, LoginRequest, RegisterRequest, ...</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">response/</span> <span class="comment">BookingResponse, CarResponse, AuthResponse, PageResponse</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">entity/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">BaseEntity.java</span> <span class="comment">← @MappedSuperclass — id, createdAt, updatedAt, createdBy, updatedBy</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">User.java</span> <span class="comment">← @SQLDelete soft-delete + @SQLRestriction auto-filter</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">Car.java</span> <span class="comment">← @Version optimistic lock field</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">Booking.java</span> <span class="comment">← @Version + date overlap validation helper</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">RefreshToken.java</span> <span class="comment">← isValid(), isExpired() helpers</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">AuditLog.java</span> <span class="comment">← write-only, never updated</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">enums/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">BookingStatus.java</span> <span class="comment">← state machine enum with allowedTransitions()</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">CarStatus.java</span> <span class="comment">← AVAILABLE, BOOKED, MAINTENANCE, RETIRED</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">exception/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">GlobalExceptionHandler.java</span> <span class="comment">← @RestControllerAdvice — maps every exception to a structured JSON response</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">BookingDateConflictException.java, CarNotAvailableException.java, ...</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">kafka/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">BookingEvent.java</span> <span class="comment">← the message payload (POJO with EventType enum)</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">BookingEventProducer.java</span> <span class="comment">← KafkaTemplate.send() — fire-and-forget with CompletableFuture callback</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">BookingEventConsumer.java</span> <span class="comment">← @KafkaListener, @RetryableTopic, @DltHandler</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">repository/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">CarRepository.java</span> <span class="comment">← findAvailableCars() JPQL, findByIdWithPessimisticLock()</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">BookingRepository.java</span> <span class="comment">← existsOverlappingBooking(), findByIdWithLock()</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">UserRepository.java, RefreshTokenRepository.java, AuditLogRepository.java</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">security/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">JwtTokenProvider.java</span> <span class="comment">← HMAC-SHA256, claims: userId, role, email</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">JwtAuthenticationFilter.java</span> <span class="comment">← OncePerRequestFilter — extract+validate token</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">UserPrincipal.java</span> <span class="comment">← implements UserDetails, wraps User entity</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">service/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">BookingService.java</span> <span class="comment">← core business logic — locking, state transitions, Kafka publish</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file highlight-file">CarService.java</span> <span class="comment">← @Cacheable / @CacheEvict wrappers around CarRepository</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">AuthService.java</span> <span class="comment">← register, login, refresh, logout, changePassword</span></div>
+    <div style="margin-top:10px"><span class="dir">src/main/resources/</span></div>
+    <div>&nbsp;&nbsp;<span class="file">application.yml</span> <span class="comment">← HikariCP, Redis pool, Kafka producer/consumer, JWT config</span></div>
+    <div>&nbsp;&nbsp;<span class="dir">db/migration/V1__init_schema.sql</span> <span class="comment">← Flyway — all tables, indexes, seed data</span></div>
+  </div>
+
+  <div class="highlight hl-blue">
+    <strong>Key Design Pattern:</strong> The project strictly follows Controller → Service → Repository layering. Controllers are thin (just validation + auth principal injection). Services own all business logic. Repositories are pure data access. Cross-cutting concerns (audit, caching) live in AOP aspects and annotations — not in service code.
+  </div>
+</div>
+</div>
+
+<!-- ===== REQUEST FLOW ===== -->
+<div id="request" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Request Lifecycle — End to End</h2>
+    <p>Exactly what happens from the moment an HTTP request hits port 8080 to when a response goes back. Trace any request through this path.</p>
+  </div>
+
+  <div class="two-col" style="margin-bottom:24px;">
+    <div>
+      <h4 style="font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Request Format (Booking Create)</h4>
+      <pre><span class="k">POST</span> /api/bookings HTTP/1.1
+Authorization: <span class="s">Bearer eyJhbGciOiJIUzI1...</span>
+Content-Type: <span class="s">application/json</span>
+
+{
+  <span class="n">"carId"</span>:         <span class="s">"550e8400-e29b-..."</span>,
+  <span class="n">"startDate"</span>:     <span class="s">"2025-09-01"</span>,
+  <span class="n">"endDate"</span>:       <span class="s">"2025-09-05"</span>,
+  <span class="n">"pickupLocation"</span>: <span class="s">"Bengaluru Airport"</span>,
+  <span class="n">"notes"</span>:         <span class="s">"Need child seat"</span>
+}</pre>
+    </div>
+    <div>
+      <h4 style="font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Response Format</h4>
+      <pre>{
+  <span class="n">"id"</span>:           <span class="s">"a3f4..."</span>,
+  <span class="n">"userId"</span>:       <span class="s">"b8e2..."</span>,
+  <span class="n">"username"</span>:     <span class="s">"john_doe"</span>,
+  <span class="n">"carBrand"</span>:     <span class="s">"Hyundai"</span>,
+  <span class="n">"carModel"</span>:     <span class="s">"Creta"</span>,
+  <span class="n">"startDate"</span>:    <span class="s">"2025-09-01"</span>,
+  <span class="n">"endDate"</span>:      <span class="s">"2025-09-05"</span>,
+  <span class="n">"numberOfDays"</span>: <span class="v">4</span>,
+  <span class="n">"totalPrice"</span>:   <span class="v">8000.00</span>,
+  <span class="n">"status"</span>:       <span class="s">"PENDING"</span>,
+  <span class="n">"createdAt"</span>:    <span class="s">"2025-05-10T10:30:00Z"</span>
+}</pre>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#a78bfa;color:#a78bfa">1</div>
+      <div class="flow-body">
+        <h4>Tomcat Thread Pool — Request Received</h4>
+        <p>Spring Boot's embedded Tomcat accepts the TCP connection and hands it to a thread from its worker pool (default 200 threads). This thread owns the request for its entire lifecycle. The thread reads the HTTP body, sets up <code>HttpServletRequest</code>.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#a78bfa;color:#a78bfa">2</div>
+      <div class="flow-body">
+        <h4>JwtAuthenticationFilter — Security Gate</h4>
+        <p>Extends <code>OncePerRequestFilter</code>. Extracts <code>Authorization: Bearer &lt;token&gt;</code>. Calls <code>JwtTokenProvider.validateToken()</code> — verifies HMAC-SHA256 signature and expiry. If valid, loads <code>UserPrincipal</code> from DB and sets it into <code>SecurityContextHolder</code>. If invalid, continues chain and Spring Security 403s later.</p>
+        <code>SecurityContextHolder.getContext().setAuthentication(authToken)</code>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#6c8fff;color:#6c8fff">3</div>
+      <div class="flow-body">
+        <h4>Spring Security — Authorization Check</h4>
+        <p>The <code>SecurityFilterChain</code> checks the request URL against the rules in <code>SecurityConfig</code>. <code>POST /api/bookings</code> maps to <code>.anyRequest().authenticated()</code> — the principal from step 2 must exist. The <code>ROLE_ADMIN</code> routes (like <code>PATCH /api/bookings/{id}/complete</code>) additionally check <code>hasRole('ADMIN')</code>.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#6c8fff;color:#6c8fff">4</div>
+      <div class="flow-body">
+        <h4>BookingController.create() — Request Deserialization + Validation</h4>
+        <p>Jackson deserializes the JSON body into a <code>BookingRequest</code> object. <code>@Valid</code> triggers Bean Validation: <code>@NotNull</code> on carId, <code>@Future</code> on dates, <code>@Size</code> on notes. Any failure throws <code>MethodArgumentNotValidException</code> → caught by <code>GlobalExceptionHandler</code> → returns HTTP 400 with field-level error details.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#4ade80;color:#4ade80">5</div>
+      <div class="flow-body">
+        <h4>AuditAspect @Around — AOP Intercepts Before Service Call</h4>
+        <p>Spring AOP matches <code>execution(public * BookingService.create(..))</code>. The aspect saves the "old state" (none on create), then calls <code>pjp.proceed()</code> to actually invoke the service method.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#4ade80;color:#4ade80">6</div>
+      <div class="flow-body">
+        <h4>BookingService.create() — Core Business Logic</h4>
+        <p>This is the heart. In one <code>@Transactional(isolation=READ_COMMITTED)</code> transaction: validate date range → load user → <strong>acquire PESSIMISTIC_WRITE lock on car row</strong> → check car status → check date overlap → calculate price → save booking → mark car BOOKED → publish Kafka event.</p>
+        <div class="highlight hl-red" style="margin-top:12px">The lock is the critical section. If two threads hit here simultaneously for the same car, one blocks at <code>findByIdWithPessimisticLock()</code> until the other's transaction commits. Then the second thread sees the car is BOOKED and throws <code>CarNotAvailableException</code>.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#fb923c;color:#fb923c">7</div>
+      <div class="flow-body">
+        <h4>Redis Cache Eviction</h4>
+        <p><code>@CacheEvict(value="car-search", allEntries=true)</code> on <code>create()</code> clears all cached search results. Without this, a user could search for available cars and get a stale cache showing the just-booked car as still available.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#f472b6;color:#f472b6">8</div>
+      <div class="flow-body">
+        <h4>Kafka Event Published (Async)</h4>
+        <p><code>bookingEventProducer.publishCreated(saved)</code> calls <code>kafkaTemplate.send(topic, bookingId, event)</code>. This is a <strong>CompletableFuture</strong> — it does not block the request thread. The Kafka client batches and sends in background. The request returns to the user immediately after the DB commit. The audit log is written later by the consumer.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#a78bfa;color:#a78bfa">9</div>
+      <div class="flow-body">
+        <h4>AuditAspect @Around — After Service Returns</h4>
+        <p>The aspect receives the <code>BookingResponse</code> result, then calls <code>auditLogService.log("Booking", id, "CREATE", null, "PENDING", actor, details)</code>. Since <code>AuditLogService.log()</code> is <code>@Async</code>, this immediately returns — the audit DB write happens on a separate thread pool thread.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#6c8fff;color:#6c8fff">10</div>
+      <div class="flow-body">
+        <h4>HTTP 201 Response</h4>
+        <p>Jackson serializes the <code>BookingResponse</code> to JSON. Tomcat flushes the response to the client. The request thread is returned to the pool. Total time: typically under 100ms for a successful booking.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#f472b6;color:#f472b6">11</div>
+      <div class="flow-body">
+        <h4>Kafka Consumer Thread — Async Audit (After Response)</h4>
+        <p>Independently, a consumer thread in <code>rental-car-group</code> reads the <code>BookingEvent</code> from the <code>booking-events</code> topic. It calls <code>auditLogService.logBookingCreated(event)</code>, which is also <code>@Async REQUIRES_NEW</code> — writes to <code>audit_logs</code> table in its own transaction. Then calls <code>ack.acknowledge()</code> to commit the Kafka offset.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== BOOKING DEEP DIVE ===== -->
+<div id="booking" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Booking Service — Every Method Explained</h2>
+    <p>The most complex class in the project. Every method, every annotation, every design decision.</p>
+  </div>
+
+  <table style="margin-bottom:28px">
+    <thead>
+      <tr><th>Method</th><th>HTTP</th><th>Transaction</th><th>Lock Type</th><th>Kafka</th><th>Cache</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>create()</td>
+        <td><span class="badge badge-green">POST</span></td>
+        <td>READ_COMMITTED</td>
+        <td><span class="badge badge-red">PESSIMISTIC_WRITE</span></td>
+        <td>publishCreated</td>
+        <td>EVICT car-search</td>
+      </tr>
+      <tr>
+        <td>confirm()</td>
+        <td><span class="badge badge-amber">PATCH</span></td>
+        <td>READ_COMMITTED</td>
+        <td>PESSIMISTIC on booking</td>
+        <td>publishConfirmed</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>cancel()</td>
+        <td><span class="badge badge-amber">PATCH</span></td>
+        <td>READ_COMMITTED</td>
+        <td>PESSIMISTIC on booking</td>
+        <td>publishCancelled</td>
+        <td>EVICT car-search</td>
+      </tr>
+      <tr>
+        <td>complete()</td>
+        <td><span class="badge badge-amber">PATCH</span></td>
+        <td>READ_COMMITTED</td>
+        <td>PESSIMISTIC on booking</td>
+        <td>publishCompleted</td>
+        <td>EVICT car-search</td>
+      </tr>
+      <tr>
+        <td>getById()</td>
+        <td><span class="badge badge-blue">GET</span></td>
+        <td>readOnly=true</td>
+        <td>none</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>getMyBookings()</td>
+        <td><span class="badge badge-blue">GET</span></td>
+        <td>readOnly=true</td>
+        <td>none</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>Why PESSIMISTIC_WRITE and not OPTIMISTIC?</h3>
+    <p style="margin-bottom:12px">Optimistic locking (the <code>@Version</code> column on <code>Car</code>) works by retrying on conflict. For cars, we expect <em>high contention</em> on popular cars. With optimistic locking, Thread 2 would do all its work — validate, calculate price, save booking — then fail with <code>ObjectOptimisticLockingFailureException</code> and retry. That's wasted work + extra DB round trips.</p>
+    <p>Pessimistic locking makes Thread 2 wait <em>before doing any work</em>. It's more efficient when conflicts are likely. The DB holds the lock for the duration of the transaction — typically milliseconds.</p>
+    <div class="highlight hl-amber" style="margin-top:14px">We <em>do</em> have <code>@Retryable(retryFor=ObjectOptimisticLockingFailureException.class)</code> on <code>create()</code> as a safety net for edge cases where optimistic locking on the <code>Car</code> entity itself fires (e.g., concurrent status updates). But the pessimistic lock is the primary guard.</div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>Why READ_COMMITTED isolation (not SERIALIZABLE)?</h3>
+    <p>SERIALIZABLE prevents phantom reads but massively reduces concurrency — it locks the entire predicate range. PostgreSQL defaults to READ_COMMITTED. Our pessimistic lock on a specific car row gives us the safety we need without sacrificing the ability to process bookings for <em>different</em> cars simultaneously. SERIALIZABLE would mean bookings for a Toyota and a BMW could block each other.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3><code>existsOverlappingBooking()</code> — The Double-Booking Guard</h3>
+    <p style="margin-bottom:12px">Even with the pessimistic lock, we run an explicit overlap check:</p>
+    <pre><span class="c">-- Checks: does any PENDING or CONFIRMED booking for this car</span>
+<span class="c">-- overlap with the requested date range?</span>
+<span class="k">SELECT COUNT(*) > 0 FROM bookings</span>
+<span class="k">WHERE</span> car_id = :carId
+  <span class="k">AND</span> status <span class="k">IN</span> (<span class="s">'PENDING'</span>, <span class="s">'CONFIRMED'</span>)
+  <span class="k">AND</span> start_date < :endDate
+  <span class="k">AND</span> end_date > :startDate</pre>
+    <p>This query runs inside the locked transaction, so no other transaction can create a conflicting booking between this check and the save. The DB also has a partial unique index (<code>idx_bookings_no_overlap</code>) as a database-level safety net.</p>
+  </div>
+
+  <div class="card">
+    <h3>Price Calculation</h3>
+    <pre><span class="k">long</span> days = req.getStartDate().until(req.getEndDate()).getDays();
+BigDecimal total = car.getDailyRate().multiply(BigDecimal.valueOf(days));</pre>
+    <p style="margin-top:10px">We use <code>BigDecimal</code> — never <code>double</code> — for money. <code>dailyRateSnapshot</code> is stored in the booking so if the car's daily rate changes later, the original booking amount is preserved.</p>
+  </div>
+</div>
+</div>
+
+<!-- ===== REDIS ===== -->
+<div id="redis" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Redis — Role, Configuration, Cache Strategy</h2>
+    <p>Redis is used as a distributed cache. It sits between the service layer and PostgreSQL, storing pre-computed query results with TTL-based expiry.</p>
+  </div>
+
+  <div class="card-grid">
+    <div class="card" style="border-color:rgba(251,146,60,0.3)">
+      <h3>🟠 car-search cache</h3>
+      <h4>TTL: 10 minutes</h4>
+      <p>Car availability search results (paginated). Key = full search parameters (city, category, dates, rate range, page, size). Evicted on any booking create/cancel/complete AND any car status change.</p>
+    </div>
+    <div class="card" style="border-color:rgba(251,146,60,0.3)">
+      <h3>🟠 car-details cache</h3>
+      <h4>TTL: 30 minutes</h4>
+      <p>Individual car details by UUID. Evicted only when that specific car is updated/deleted. A cache hit means zero DB queries for <code>GET /api/cars/{id}</code>.</p>
+    </div>
+    <div class="card" style="border-color:rgba(251,146,60,0.3)">
+      <h3>🟠 cities cache</h3>
+      <h4>TTL: 1 hour</h4>
+      <p>List of all distinct cities with available cars. Rarely changes — cities are added only when new cars are registered. 1-hour TTL acceptable.</p>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">How @Cacheable Works (step by step)</h3>
+
+  <div class="flow">
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#fb923c;color:#fb923c">1</div>
+      <div class="flow-body">
+        <h4>Request hits CarService.searchCars()</h4>
+        <p>Spring's AOP proxy intercepts the call before the method body runs.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#fb923c;color:#fb923c">2</div>
+      <div class="flow-body">
+        <h4>Cache Key Computed</h4>
+        <p>SpEL expression evaluates: <code>"city-" + city + "-cat-" + category + "-" + startDate + "-" + endDate + "-rate-" + minRate + ":" + maxRate + "-page-" + page + ":" + size</code>. This uniquely identifies this exact search.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#fb923c;color:#fb923c">3</div>
+      <div class="flow-body">
+        <h4>Cache Lookup in Redis</h4>
+        <p>Spring serializes the key to a String, queries Redis with <code>GET car-search::&lt;key&gt;</code>. If HIT → deserialize JSON to <code>PageResponse&lt;CarResponse&gt;</code> and return immediately. DB never queried.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#fb923c;color:#fb923c">4</div>
+      <div class="flow-body">
+        <h4>Cache Miss → DB Query</h4>
+        <p>Runs the JPQL <code>findAvailableCars()</code> query with all parameters. Gets results, maps to <code>PageResponse</code>.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="border-color:#fb923c;color:#fb923c">5</div>
+      <div class="flow-body">
+        <h4>Store in Redis</h4>
+        <p>Result serialized to JSON, stored with 10-minute TTL. Next identical search is a cache hit.</p>
+        <code>unless = "#result.content.isEmpty()"</code> — empty results are never cached (avoids caching "no cars" when all are temporarily booked).
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">Configuration Deep Dive</h3>
+
+  <pre><span class="c">// RedisConfig.java — what matters</span>
+<span class="c">// 1. Lettuce connection pool (Lettuce = the Redis client; Jedis is the older alternative)</span>
+lettuce.pool.max-active: <span class="v">10</span>   <span class="c">// max concurrent Redis connections</span>
+lettuce.pool.max-idle: <span class="v">5</span>     <span class="c">// connections kept ready even when idle</span>
+lettuce.pool.min-idle: <span class="v">2</span>     <span class="c">// always 2 connections available</span>
+
+<span class="c">// 2. Serialization — keys are plain Strings, values are JSON</span>
+<span class="c">// We use GenericJackson2JsonRedisSerializer with activateDefaultTyping()</span>
+<span class="c">// This adds @class field to JSON so Spring knows what type to deserialize back to.</span>
+<span class="c">// E.g.: {"@class":"com.rentalcar.dto.response.PageResponse","content":[...]}</span>
+
+<span class="c">// 3. Why not Spring's default (JdkSerializationRedisSerializer)?</span>
+<span class="c">// JDK serialization is binary, not human-readable, and version-sensitive.</span>
+<span class="c">// JSON is debuggable with REDIS-CLI and tolerant of class changes.</span></pre>
+
+  <div class="highlight hl-green">
+    <strong>Why Redis over in-process cache (Caffeine/Guava)?</strong><br>
+    If you run multiple instances of this service (horizontal scaling), an in-process cache is per-instance. User A's request hits instance 1 (cache warm), User B hits instance 2 (cache cold, DB query). Redis is a shared cache — all instances read/write the same cache, and a cache eviction from instance 1 is seen by all others immediately.
+  </div>
+
+  <div class="highlight hl-amber">
+    <strong>Cache invalidation strategy — why allEntries=true on eviction?</strong><br>
+    Car search results are parameterized — we'd need to know every unique cache key (every combination of city/category/dates/rates/pagination) to evict selectively. That's impossible. So when any booking changes (car becomes booked/available), we evict the entire <code>car-search</code> cache namespace. It's a blunt tool but correct. TTL is short (10 min) so cold-cache cost is bounded.
+  </div>
+</div>
+</div>
+
+<!-- ===== KAFKA ===== -->
+<div id="kafka" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Kafka — Role, Topics, Producer, Consumer, DLT</h2>
+    <p>Kafka decouples the booking confirmation path from the audit log write. The user gets a response immediately; audit happens asynchronously.</p>
+  </div>
+
+  <div class="two-col" style="margin-bottom:24px">
+    <div class="card">
+      <h3>Topics</h3>
+      <table>
+        <thead><tr><th>Topic</th><th>Partitions</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>booking-events</td><td>3</td><td>All booking lifecycle events</td></tr>
+          <tr><td>booking-events.DLT</td><td>1</td><td>Dead-letter — failed events after 3 retries</td></tr>
+          <tr><td>car-status-events</td><td>3</td><td>Car status change events (extensible)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>BookingEvent Payload</h3>
+      <pre style="margin:0;font-size:11px">{
+  <span class="n">eventType</span>: <span class="s">BOOKING_CREATED</span>,
+  <span class="n">bookingId</span>: <span class="s">UUID</span>,
+  <span class="n">userId</span>: <span class="s">UUID</span>,
+  <span class="n">username</span>: <span class="s">String</span>,
+  <span class="n">carId</span>: <span class="s">UUID</span>,
+  <span class="n">carBrand</span>: <span class="s">String</span>,
+  <span class="n">carModel</span>: <span class="s">String</span>,
+  <span class="n">startDate</span>: <span class="s">LocalDate</span>,
+  <span class="n">endDate</span>: <span class="s">LocalDate</span>,
+  <span class="n">status</span>: <span class="s">BookingStatus</span>,
+  <span class="n">previousStatus</span>: <span class="s">BookingStatus</span>,
+  <span class="n">totalPrice</span>: <span class="s">BigDecimal</span>,
+  <span class="n">cancellationReason</span>: <span class="s">String?</span>,
+  <span class="n">occurredAt</span>: <span class="s">Instant</span>
+}</pre>
+    </div>
+  </div>
+
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">Producer — How Events Are Published</h3>
+  <pre><span class="c">// BookingEventProducer.java — the key pattern</span>
+<span class="k">private void</span> <span class="n">publish</span>(BookingEvent event) {
+  <span class="k">String</span> key = event.getBookingId().toString(); <span class="c">// partition key = bookingId</span>
+  
+  CompletableFuture&lt;SendResult&gt; future = kafkaTemplate.send(topic, key, event);
+  <span class="c">// ↑ Non-blocking. Returns immediately. Kafka client batches internally.</span>
+  
+  future.whenComplete((result, ex) -> {
+    <span class="k">if</span> (ex != null) { log.error(...); }  <span class="c">// fire-and-forget with logging</span>
+    <span class="k">else</span> { log.debug(<span class="s">"partition={} offset={}"</span>, ...); }
+  });
+}</pre>
+  <div class="highlight hl-blue">
+    <strong>Partition key = bookingId</strong>: All events for the same booking go to the same partition, guaranteeing ordered processing for that booking. CREATED always processed before CONFIRMED. This is critical for correctness.
+  </div>
+  <div class="highlight hl-amber" style="margin-top:12px">
+    <strong>Producer config — acks=all, retries=3</strong>: <code>acks=all</code> means the producer waits for all in-sync replicas to acknowledge before considering a send successful. <code>retries=3</code> + <code>max.in.flight.requests=1</code> prevents out-of-order delivery on retry.
+  </div>
+
+  <div class="sep"></div>
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">Consumer — How Events Are Processed</h3>
+  <pre><span class="k">@RetryableTopic</span>(attempts = <span class="s">"3"</span>, backoff = @Backoff(delay = 100, multiplier = 2))
+<span class="k">@KafkaListener</span>(topics = <span class="s">"booking-events"</span>, groupId = <span class="s">"rental-car-group"</span>)
+<span class="k">public void</span> consume(@Payload BookingEvent event, Acknowledgment ack) {
+  <span class="k">try</span> {
+    processEvent(event);
+    ack.acknowledge();  <span class="c">// MANUAL_IMMEDIATE — commit offset only on success</span>
+  } <span class="k">catch</span> (Exception ex) {
+    <span class="k">throw</span> ex;  <span class="c">// triggers @RetryableTopic retry logic</span>
+  }
+}
+
+<span class="k">@DltHandler</span>
+<span class="k">public void</span> handleDlt(BookingEvent event, ...) {
+  log.error(<span class="s">"DLT: booking {} ended up in dead-letter"</span>, event.getBookingId());
+  <span class="c">// Could send alert, trigger manual review</span>
+}</pre>
+
+  <div class="card-grid" style="margin-top:16px">
+    <div class="card">
+      <h3><span class="badge badge-purple">MANUAL_IMMEDIATE ack</span></h3>
+      <p>Kafka offset is only committed <em>after</em> the event is successfully processed. If the consumer crashes mid-processing, the event is replayed from the last committed offset. Guarantees at-least-once delivery.</p>
+    </div>
+    <div class="card">
+      <h3><span class="badge badge-amber">@RetryableTopic</span></h3>
+      <p>On failure: retry after 100ms → 200ms → 400ms (exponential backoff). After 3 attempts, the message is routed to the DLT (<code>booking-events.DLT</code>) for manual inspection rather than blocking the consumer.</p>
+    </div>
+    <div class="card">
+      <h3><span class="badge badge-blue">consumer.concurrency=3</span></h3>
+      <p>3 consumer threads read from the 3 partitions simultaneously. Events for the same bookingId always land on the same partition (same key) so one thread processes all events for one booking, maintaining ordering.</p>
+    </div>
+  </div>
+
+  <div class="highlight hl-green" style="margin-top:20px">
+    <strong>Why Kafka over direct DB write?</strong><br>
+    If <code>AuditLogService</code> were called synchronously inside the booking transaction, a failure in audit writing could rollback the entire booking. With Kafka, the booking transaction commits independently. The audit write is a best-effort concern. The two have different consistency requirements — Kafka lets us honor both without coupling them.
+  </div>
+</div>
+</div>
+
+<!-- ===== THREADS ===== -->
+<div id="threads" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Threads & Concurrency Model</h2>
+    <p>Multiple independent thread pools are running simultaneously. Understanding which code runs on which thread is essential for the demo.</p>
+  </div>
+
+  <table style="margin-bottom:28px">
+    <thead>
+      <tr><th>Thread Pool</th><th>Size</th><th>What Runs Here</th><th>Config</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Tomcat worker pool</td>
+        <td>200 (default)</td>
+        <td>HTTP request handling — filter chain, controllers, service calls</td>
+        <td>Spring Boot embedded Tomcat</td>
+      </tr>
+      <tr>
+        <td>HikariCP DB pool</td>
+        <td>max=20, min=5</td>
+        <td>JDBC connections. Each request that needs DB gets one from the pool.</td>
+        <td>application.yml hikari section</td>
+      </tr>
+      <tr>
+        <td>Lettuce Redis pool</td>
+        <td>max=10, idle=5</td>
+        <td>Redis connection management. Non-blocking by default (Netty event loop).</td>
+        <td>RedisConfig / application.yml</td>
+      </tr>
+      <tr>
+        <td>Spring @Async pool</td>
+        <td>Spring default (8 threads)</td>
+        <td>AuditLogService.log*() methods — DB writes for audit logs</td>
+        <td>@EnableAsync + @Async annotation</td>
+      </tr>
+      <tr>
+        <td>Kafka consumer pool</td>
+        <td>3 threads</td>
+        <td>BookingEventConsumer.consume() — one thread per partition</td>
+        <td>KafkaConsumerConfig concurrency=3</td>
+      </tr>
+      <tr>
+        <td>Kafka producer I/O</td>
+        <td>1 (Kafka client internal)</td>
+        <td>Batching and sending events to Kafka broker</td>
+        <td>KafkaTemplate internal</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">What Happens With 2 Simultaneous Booking Requests (Same Car)</h3>
+
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:24px;font-family:var(--mono);font-size:12px;line-height:2.2;">
+    <div style="display:grid;grid-template-columns:80px 1fr 1fr;gap:0;align-items:start;">
+      <div style="color:var(--muted);font-size:11px;padding-top:2px">TIME</div>
+      <div style="color:var(--accent);font-size:11px;text-align:center;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:6px">Thread A (User 1)</div>
+      <div style="color:var(--accent3);font-size:11px;text-align:center;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:6px">Thread B (User 2)</div>
+
+      <div style="color:var(--muted)">t=0ms</div>
+      <div style="background:rgba(108,143,255,0.1);padding:2px 10px;border-radius:4px;margin:2px">POST /api/bookings received</div>
+      <div style="background:rgba(251,146,60,0.1);padding:2px 10px;border-radius:4px;margin:2px">POST /api/bookings received</div>
+
+      <div style="color:var(--muted)">t=5ms</div>
+      <div style="background:rgba(108,143,255,0.1);padding:2px 10px;border-radius:4px;margin:2px">JWT validated ✓</div>
+      <div style="background:rgba(251,146,60,0.1);padding:2px 10px;border-radius:4px;margin:2px">JWT validated ✓</div>
+
+      <div style="color:var(--muted)">t=10ms</div>
+      <div style="background:rgba(108,143,255,0.15);padding:2px 10px;border-radius:4px;margin:2px;border:1px solid rgba(108,143,255,0.3)">BEGIN TRANSACTION<br>SELECT...FOR UPDATE car_id=X → <span style="color:#4ade80">LOCK ACQUIRED ✓</span></div>
+      <div style="background:rgba(251,146,60,0.15);padding:2px 10px;border-radius:4px;margin:2px;border:1px solid rgba(251,146,60,0.3)">BEGIN TRANSACTION<br>SELECT...FOR UPDATE car_id=X → <span style="color:#f87171">⏳ WAITING for lock...</span></div>
+
+      <div style="color:var(--muted)">t=15ms</div>
+      <div style="background:rgba(108,143,255,0.1);padding:2px 10px;border-radius:4px;margin:2px">car.status=AVAILABLE ✓<br>no overlap ✓<br>booking saved, car→BOOKED</div>
+      <div style="background:rgba(251,146,60,0.1);padding:2px 10px;border-radius:4px;margin:2px;color:var(--muted);font-style:italic">still waiting...</div>
+
+      <div style="color:var(--muted)">t=20ms</div>
+      <div style="background:rgba(108,143,255,0.15);padding:2px 10px;border-radius:4px;margin:2px;color:#4ade80">COMMIT → HTTP 201 ✓</div>
+      <div style="background:rgba(251,146,60,0.15);padding:2px 10px;border-radius:4px;margin:2px;border:1px solid rgba(251,146,60,0.3)">Lock released! Reads car...<br>car.status = BOOKED → <span style="color:#f87171">CarNotAvailableException!</span></div>
+
+      <div style="color:var(--muted)">t=22ms</div>
+      <div></div>
+      <div style="background:rgba(248,113,113,0.1);padding:2px 10px;border-radius:4px;margin:2px;color:#f87171">ROLLBACK → HTTP 409 ✗</div>
+    </div>
+  </div>
+
+  <div class="highlight hl-blue">
+    <strong>SecurityContextHolder and threads:</strong> Spring Security stores the authenticated principal in a <code>ThreadLocal</code>. This means the principal (logged-in user) is accessible anywhere within the same Tomcat thread — in the service, in the AOP aspect — without passing it as a parameter. But it is NOT available in <code>@Async</code> threads or Kafka consumer threads (different thread). That's why <code>BookingEvent</code> carries <code>username</code> explicitly.
+  </div>
+
+  <div class="highlight hl-amber" style="margin-top:12px">
+    <strong>@Async and transactions:</strong> <code>AuditLogService</code> methods are <code>@Async + @Transactional(REQUIRES_NEW)</code>. The <code>REQUIRES_NEW</code> means the audit write always gets its own transaction — it will never join the calling transaction and will never cause the booking to rollback if the audit write fails. The <code>save()</code> is wrapped in a try-catch for extra safety.
+  </div>
+</div>
+</div>
+
+<!-- ===== SECURITY ===== -->
+<div id="security" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Security Architecture</h2>
+    <p>JWT-based stateless authentication with rotating refresh tokens, BCrypt password hashing, and RBAC.</p>
+  </div>
+
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">Token Strategy</h3>
+  <div class="card-grid">
+    <div class="card">
+      <h3><span class="badge badge-blue">Access Token</span></h3>
+      <h4>TTL: 24 hours</h4>
+      <p>HMAC-SHA256 signed JWT. Contains: <code>sub</code> (username), <code>userId</code>, <code>role</code>, <code>email</code>. Stateless — server doesn't store it. Just validates the signature.</p>
+    </div>
+    <div class="card">
+      <h3><span class="badge badge-purple">Refresh Token</span></h3>
+      <h4>TTL: 7 days</h4>
+      <p>Random UUID stored in <code>refresh_tokens</code> DB table. When used, old token is revoked and a new one issued (token rotation). All tokens revoked on logout or password change.</p>
+    </div>
+  </div>
+
+  <h3 style="font-size:18px;font-weight:600;margin:24px 0 16px">RBAC Rules</h3>
+  <table>
+    <thead><tr><th>Route</th><th>Method</th><th>Access</th></tr></thead>
+    <tbody>
+      <tr><td>/api/auth/**</td><td>ALL</td><td><span class="badge badge-green">PUBLIC</span></td></tr>
+      <tr><td>/api/cars/**</td><td>GET</td><td><span class="badge badge-green">PUBLIC</span></td></tr>
+      <tr><td>/api/cars/**</td><td>POST/PUT/DELETE/PATCH</td><td><span class="badge badge-red">ADMIN only</span></td></tr>
+      <tr><td>/api/bookings</td><td>POST</td><td><span class="badge badge-blue">Any authenticated</span></td></tr>
+      <tr><td>/api/bookings/{id}/confirm</td><td>PATCH</td><td><span class="badge badge-blue">Owner or Admin</span></td></tr>
+      <tr><td>/api/bookings/{id}/cancel</td><td>PATCH</td><td><span class="badge badge-blue">Owner or Admin</span></td></tr>
+      <tr><td>/api/bookings/{id}/complete</td><td>PATCH</td><td><span class="badge badge-red">ADMIN only</span></td></tr>
+      <tr><td>/api/bookings (all)</td><td>GET</td><td><span class="badge badge-red">ADMIN only</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="sep"></div>
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">Soft Delete + Auto-Filter</h3>
+  <pre><span class="c">// User entity</span>
+<span class="k">@SQLDelete</span>(sql = <span class="s">"UPDATE users SET deleted = true WHERE id = ?"</span>)
+<span class="k">@SQLRestriction</span>(<span class="s">"deleted = false"</span>)
+<span class="k">public class</span> <span class="t">User</span> ...
+
+<span class="c">// Result: userRepository.delete(user) runs UPDATE, not DELETE</span>
+<span class="c">// Result: ALL queries auto-append WHERE deleted = false</span>
+<span class="c">// Deleted users are invisible to the application — data preserved for auditing</span></pre>
+</div>
+</div>
+
+<!-- ===== DB ===== -->
+<div id="db" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Database Schema & Flyway</h2>
+    <p>PostgreSQL with Flyway migrations, strategic indexing, and partial unique index for booking overlap prevention.</p>
+  </div>
+
+  <div class="two-col" style="margin-bottom:24px">
+    <div>
+      <h4 style="font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px">Key Indexes</h4>
+      <table>
+        <thead><tr><th>Table</th><th>Index</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>cars</td><td>city + status</td><td>Search filter (most common query)</td></tr>
+          <tr><td>cars</td><td>status WHERE deleted=false</td><td>Partial index — smaller, faster</td></tr>
+          <tr><td>bookings</td><td>car_id + start + end</td><td>Overlap check query</td></tr>
+          <tr><td>bookings</td><td>user_id</td><td>My bookings page</td></tr>
+          <tr><td>bookings</td><td>UNIQUE car+start+end WHERE PENDING/CONFIRMED</td><td>DB-level double booking guard</td></tr>
+          <tr><td>users</td><td>email, username WHERE not deleted</td><td>Login lookup</td></tr>
+          <tr><td>refresh_tokens</td><td>token WHERE not revoked</td><td>Token validation</td></tr>
+          <tr><td>audit_logs</td><td>created_at DESC</td><td>Admin log viewer query</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4 style="font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px">HikariCP Connection Pool</h4>
+      <pre style="font-size:11px">maximum-pool-size: <span class="v">20</span>
+minimum-idle: <span class="v">5</span>
+connection-timeout: <span class="v">30s</span>
+idle-timeout: <span class="v">10m</span>
+max-lifetime: <span class="v">30m</span></pre>
+      <p style="font-size:13px;color:var(--muted);margin-top:10px">HikariCP is the fastest JDBC connection pool. Spring Boot auto-configures it. <code>max-lifetime</code> prevents connections from becoming stale (DB server closes idle connections after a while). <code>min-idle=5</code> means 5 connections are always warm — no latency spike on first request.</p>
+    </div>
+  </div>
+
+  <div class="highlight hl-blue">
+    <strong>Flyway — why it matters:</strong> <code>ddl-auto: validate</code> means Hibernate validates the schema against entities but <em>never</em> modifies the DB. Flyway owns the schema. Every schema change is a versioned SQL file (<code>V2__add_column.sql</code>). Reproducible. Reversible. Safe for production. You can never accidentally drop a table with a config change.
+  </div>
+
+  <div class="highlight hl-amber" style="margin-top:12px">
+    <strong>dailyRateSnapshot in bookings:</strong> This is a deliberate denormalization. When a booking is created, the car's daily rate at that moment is copied into the booking. If the admin later changes the car's daily rate, existing bookings are unaffected. This is how real booking systems work — you agreed to a price at booking time.
+  </div>
+</div>
+</div>
+
+<!-- ===== Q&A ===== -->
+<div id="qa" class="section">
+<div class="container">
+  <div class="sec-header">
+    <h2>Counter Questions — Prepared Answers</h2>
+    <p>Every likely challenge question with a confident, technical answer.</p>
+  </div>
+
+  <div id="qa-list">
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>Why pessimistic locking and not a database-level unique constraint alone?</span><span class="arrow">›</span></div>
+      <div class="qa-a">The partial unique index (<code>WHERE status IN ('PENDING','CONFIRMED')</code>) is a DB-level safety net, but it fires at INSERT time and throws a unique constraint violation — which gives a bad user experience and no useful error message. Pessimistic locking lets us check proactively, throw a meaningful exception (<code>CarNotAvailableException</code>), and roll back cleanly. Both layers together = defense in depth.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>What happens if Kafka is down when a booking is created?</span><span class="arrow">›</span></div>
+      <div class="qa-a">The booking is saved to PostgreSQL and the DB transaction commits successfully. The Kafka publish happens after the commit via <code>bookingEventProducer.publishCreated()</code>. If Kafka is down, the <code>CompletableFuture</code> callback logs an error — but the booking is not rolled back. The audit log for that event is simply never written. This is an acceptable trade-off: bookings are the source of truth; audit logs are observability. A production system would add an outbox pattern (store events in a DB table first, then relay to Kafka) for guaranteed delivery.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>Why 3 Kafka partitions?</span><span class="arrow">›</span></div>
+      <div class="qa-a">The number of partitions determines the maximum parallelism. Our consumer config sets <code>concurrency=3</code> — 3 consumer threads, each consuming one partition. So we process 3 booking events in parallel. Partitioning by <code>bookingId</code> ensures all events for a given booking go to the same partition and are processed in order by the same thread.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>Could a booking be confirmed twice?</span><span class="arrow">›</span></div>
+      <div class="qa-a">No. The <code>confirm()</code> method uses <code>findByIdWithLock()</code> (pessimistic lock on the booking row), then calls <code>transitionStatus(booking, CONFIRMED)</code> which checks <code>current.canTransitionTo(target)</code>. If the booking is already CONFIRMED, <code>canTransitionTo(CONFIRMED)</code> returns false and throws <code>InvalidBookingStateException</code>. The state machine enum makes this impossible to bypass.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>Why not use Spring's @Transactional rollback on Kafka publish failure?</span><span class="arrow">›</span></div>
+      <div class="qa-a">Kafka and PostgreSQL are two different transactional systems. Coordinating them would require an XA (two-phase commit) distributed transaction — complex, slow, and still not guaranteed. Our design chooses eventual consistency: booking always commits, audit trails catch up. The alternative (outbox pattern) stores events in a DB table within the same transaction, then a relay process sends to Kafka — this guarantees delivery without XA.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>Why soft-delete instead of hard delete?</span><span class="arrow">›</span></div>
+      <div class="qa-a">Audit trails, foreign key preservation, and recovery. If a user is hard-deleted, all their bookings lose the FK reference. With soft-delete (<code>deleted=true</code>), the data is preserved for compliance auditing. The <code>@SQLRestriction("deleted=false")</code> makes deleted records invisible to all JPA queries automatically — developers can never accidentally surface deleted data.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>What's the difference between AuditAspect and AuditLogService consumers?</span><span class="arrow">›</span></div>
+      <div class="qa-a">There are two audit paths. The <code>AuditAspect</code> (Spring AOP) intercepts service method calls directly and writes audit logs for car operations (CRUD, status change). These run synchronously as <code>@Async</code> — fast because they go to a thread pool and don't block the request. The <code>BookingEventConsumer</code> (Kafka) receives booking lifecycle events and writes audit logs for booking operations. These run on Kafka consumer threads. The two-path approach was chosen because car ops don't need the full Kafka pipeline, while booking events benefit from the durability and retry guarantees of Kafka.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>What happens if the Redis server is unavailable?</span><span class="arrow">›</span></div>
+      <div class="qa-a">Spring's cache abstraction degrades gracefully — a cache miss falls through to the DB. The Redis timeout is 2000ms so the request waits at most 2 seconds for Redis before treating it as a miss. This means the system stays functional — just slower (every request hits the DB). In production, you'd add circuit breaker logic and Redis Sentinel/Cluster for HA.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>How are refresh tokens more secure than long-lived JWTs?</span><span class="arrow">›</span></div>
+      <div class="qa-a">JWTs are stateless — once issued, they can't be revoked until expiry. A stolen JWT is valid until it expires. By keeping access tokens short-lived (24h) and refresh tokens in the DB, we can revoke all refresh tokens on logout or password change. Even if someone stole an access token, it expires in 24h. With refresh token rotation, each refresh invalidates the old token — so a stolen refresh token is quickly detected if the real user also tries to refresh.</div>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQA(this)"><span>Why MapStruct is mentioned in pom.xml but not used in services?</span><span class="arrow">›</span></div>
+      <div class="qa-a">MapStruct is a compile-time code generator for mapping between DTOs and entities. In this project, the service methods have manual <code>toResponse()</code> mapping methods instead. MapStruct is included as a dependency (possibly for future use or original intent) but the manual approach was used — giving full control over the mapping logic, especially for computed fields like <code>numberOfDays()</code>.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function toggleQA(el) {
+  const ans = el.nextElementSibling;
+  const isOpen = el.classList.contains('open');
+  document.querySelectorAll('.qa-q').forEach(q => q.classList.remove('open'));
+  document.querySelectorAll('.qa-a').forEach(a => a.classList.remove('open'));
+  if (!isOpen) {
+    el.classList.add('open');
+    ans.classList.add('open');
+  }
+}
+</script>
+
+</body>
+</html>
